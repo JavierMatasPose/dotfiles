@@ -91,15 +91,21 @@ zstyle ':completion:*' menu no
 # =============================================================================
 # 7. Keybindings
 # =============================================================================
+bindkey -v
 bindkey '^z' autosuggest-accept
 bindkey '^p' history-search-backward
 bindkey '^n' history-search-forward
+# Enable vim mode for line editing
+bindkey -v
 
 # =============================================================================
 # 8. Integrations
 # =============================================================================
 # fzf
 source <(fzf --zsh)
+
+# zoxide
+eval "$(zoxide init zsh)"
 
 # bun completions
 [ -s "$BUN_INSTALL/_bun" ] && source "$BUN_INSTALL/_bun"
@@ -113,7 +119,10 @@ fi
 # =============================================================================
 # 9. Aliases
 # =============================================================================
-alias ls='ls --color=auto'
+alias ls='eza --icons'
+alias ll='eza -l --icons'
+alias la='eza -la --icons'
+alias yay="paru"
 alias vim='nvim'
 alias v='nvim'
 alias ollama_serve="sudo service ollama stop && ollama serve"
@@ -143,3 +152,55 @@ alias gl='git log --oneline --graph --decorate --all'
 alias gst='git stash'
 alias gstp='git stash pop'
 alias grs='git restore --staged'
+alias ..='cd ..'
+alias obs='z obsidian'
+
+# Funtion alias ONLY Linux
+open() {
+    xdg-open "$@" &> /dev/null &
+}
+
+. "$HOME/.local/share/../bin/env"
+
+# =============================================================================
+# 10. SSH Port Forwarding (Omarchy)
+# =============================================================================
+fip() {
+    if [ "$#" -lt 2 ]; then
+        echo "Usage: fip <host> <port1> [<port2> ...]"
+        return 1
+    fi
+    local host=$1
+    shift
+    for port in "$@"; do
+        ssh -f -N -L "$port:localhost:$port" "$host"
+        echo "Forwarded local port $port to $host:$port"
+    done
+}
+
+dip() {
+    if [ "$#" -eq 0 ]; then
+        echo "Usage: dip <port1> [<port2> ...]"
+        return 1
+    fi
+    for port in "$@"; do
+        local pid=$(lsof -ti:tcp:"$port" -sTCP:LISTEN)
+        if [ -n "$pid" ]; then
+            kill "$pid"
+            echo "Disconnected port $port"
+        else
+            echo "No active forward found on port $port"
+        fi
+    done
+}
+
+lip() {
+    echo "Active SSH port forwards:"
+    lsof -i -n -P | grep -i "ssh" | grep "LISTEN"
+}
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/jmatas/.local/bin:$PATH"
+export PATH="$PATH:/usr/local/go/bin"
+export PATH="/home/jmatas/.local/opt/odin-dev-2026-11a/odin-linux-amd64-nightly+2026-11-03:$PATH"
