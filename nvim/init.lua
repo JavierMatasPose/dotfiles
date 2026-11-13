@@ -487,28 +487,82 @@ require('lazy').setup({
     },
   },
 
-  { -- You can easily change to a different colorscheme.
+  { -- Noche Jade: same palette as the Mac.
     'folke/tokyonight.nvim',
-    priority = 1000, -- Make sure to load this before all the other start plugins.
+    priority = 1000,
     config = function()
-      ---@diagnostic disable-next-line: missing-fields
-      require('tokyonight').setup {
-        styles = {
-          comments = { italic = false }, -- Disable italics in comments
-        },
+      local palette = {
+        bg = "#232428", bg_dark = "#1d1e21", bg_dark1 = "#18191b", bg_highlight = "#2c2e33",
+        fg = "#e3e3df", fg_dark = "#b9bcc4", fg_gutter = "#6a6e78",
+        comment = "#8f939e", dark3 = "#5c6069", dark5 = "#9a9ea8", terminal_black = "#80848f",
+        purple = "#6cc39a",  -- keywords: the jade spark
+        magenta = "#d6aac6", -- `function`, statements
+        magenta2 = "#6cc39a",
+        blue = "#93c4c4",    -- function names: teal, same as shell commands
+        blue0 = "#3d4250", blue1 = "#a3b5d8", blue2 = "#a3b5d8", blue5 = "#b9bcc4", -- types: desaturated blue
+        blue6 = "#d0d8ea", blue7 = "#343944",
+        cyan = "#b8c4dc",    -- other keywords, includes
+        green = "#d9c9a3",   -- strings (sand: the spark is green now)
+        green1 = "#cfd2d8",  -- fields and properties
+        green2 = "#7f9a72",
+        teal = "#93c4c4",
+        yellow = "#d9c9a3",  -- parameters, warnings
+        orange = "#e6c36a",  -- constants and numbers
+        red = "#f08585", red1 = "#e87070",
+        git = { add = "#a8c79a", change = "#a3b5d8", delete = "#f08585" },
       }
 
-      -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
-      vim.cmd.colorscheme 'tokyonight-storm'
+      rawset(require("tokyonight.colors").styles, "noche", function() return vim.deepcopy(palette) end)
 
-      -- Match Zed's Tokyo Night Storm: builtin functions use same blue as regular functions
-      vim.api.nvim_create_autocmd('ColorScheme', {
-        pattern = 'tokyonight-storm',
-        callback = function()
-          vim.api.nvim_set_hl(0, '@function.builtin', { fg = '#7aa2f7' })
+      require("tokyonight").setup({
+        style = "noche",
+        cache = false, -- custom style: rebuild instead of caching
+        styles = { comments = { italic = false } }, -- same as Javier's init.lua
+        on_colors = function(c) c.border_highlight = "#80848f" end,
+        on_highlights = function(hl, c)
+          hl.CursorLineNr = { fg = "#6cc39a", bold = true }
+          hl["@constructor"] = { fg = c.fg_dark } -- Lua table braces stay neutral
+          hl["@variable.parameter"] = { fg = c.fg } -- parameters plain, so sand strings stand alone
+          hl.Directory = { fg = "#f4f4f0", bold = true } -- same as the prompt and eza directories
+          hl.MiniStatuslineModeNormal = { fg = c.bg_dark, bg = "#6cc39a", bold = true }
         end,
       })
-      vim.api.nvim_set_hl(0, '@function.builtin', { fg = '#7aa2f7' })
+      vim.cmd.colorscheme("tokyonight")
+
+      -- Match the active Noche Jade highlights on the Mac.
+      local jade, teal, blue, fg = '#6cc39a', '#93c4c4', '#a3b5d8', '#e3e3df'
+      local line, guide = '#2c2e33', '#3a3d46'
+      local function hl(n, v) vim.api.nvim_set_hl(0, n, v) end
+
+      -- Zed paints every keyword jade, without italics.
+      for _, g in ipairs {
+        'Keyword', 'Statement', 'Conditional', 'Repeat', 'Exception', 'Include',
+        '@keyword', '@keyword.function', '@keyword.conditional', '@keyword.repeat', '@keyword.return',
+        '@keyword.exception', '@keyword.import', '@keyword.coroutine', '@keyword.operator', '@keyword.type',
+      } do
+        hl(g, { fg = jade })
+      end
+      hl('@type', { fg = blue })
+      hl('@type.builtin', { fg = blue })
+      hl('@constructor.python', { fg = blue }) -- `Flask(...)`; Lua table braces keep fg_dark
+      hl('@variable.parameter.python', { fg = blue }) -- keyword arguments `host=`, `port=`
+      hl('@attribute.python', { fg = jade }) -- decorators
+      hl('@constant.builtin.python', { fg = fg }) -- `__name__`
+      hl('@function', { fg = teal })
+      hl('@function.call', { fg = teal })
+      hl('@function.method.call', { fg = teal })
+
+      hl('Whitespace', { fg = guide })
+      hl('CursorLine', { bg = line })
+      hl('CursorLineNr', { fg = jade, bg = line })
+      hl('CursorLineSign', { bg = line })
+      hl('LineNr', { fg = '#6a6e78' })
+      hl('WinSeparator', { fg = line })
+      hl('WinBar', { fg = '#b9bcc4', bg = '#232428' })
+      hl('WinBarNC', { fg = '#80848f', bg = '#232428' })
+      hl('StatusLine', { fg = '#b9bcc4', bg = '#18191b' })
+      hl('Visual', { bg = '#2f4a3f' })
+
     end,
   },
 

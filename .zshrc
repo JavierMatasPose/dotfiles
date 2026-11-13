@@ -1,11 +1,4 @@
 # =============================================================================
-# 1. Powerlevel10k Instant Prompt (must stay near top)
-# =============================================================================
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
-
-# =============================================================================
 # 2. Global ZSH options
 # =============================================================================
 # Disable Zsh/Oh-My-Zsh auto-title
@@ -45,7 +38,6 @@ ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
 [ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
 source "${ZINIT_HOME}/zinit.zsh"
 
-zinit ice depth=1; zinit light romkatv/powerlevel10k
 
 zinit light zsh-users/zsh-syntax-highlighting
 zinit light zsh-users/zsh-completions
@@ -53,35 +45,29 @@ zinit light zsh-users/zsh-autosuggestions
 zinit light Aloxaf/fzf-tab
 
 # =============================================================================
-# 5. Powerlevel10k config + tmux title fix
-# =============================================================================
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-
-# Block window renaming (tmux)
-typeset -g POWERLEVEL9K_TERM_SHELL_TITLE=false
-typeset -g POWERLEVEL9K_RESTORE_TERMINAL_TITLE_ON_EXIT=false
-
-# =============================================================================
 # 6. Completion + styles
 # =============================================================================
 autoload -U compinit && compinit
 
-ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#939ab7,bold"
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#80848f'
 typeset -gA ZSH_HIGHLIGHT_STYLES
-ZSH_HIGHLIGHT_STYLES[arg0]='fg=#8aadf4,bold'
-ZSH_HIGHLIGHT_STYLES[command]='fg=#8bd5ca,bold'
-ZSH_HIGHLIGHT_STYLES[alias]='fg=#8bd5ca,bold'
-ZSH_HIGHLIGHT_STYLES[builtin]='fg=#8bd5ca,bold'
-ZSH_HIGHLIGHT_STYLES[function]='fg=#8bd5ca,bold'
-ZSH_HIGHLIGHT_STYLES[precommand]='fg=#8bd5ca,bold'
-ZSH_HIGHLIGHT_STYLES[path]='fg=#bfffe6'
-ZSH_HIGHLIGHT_STYLES[path_prefix]='fg=#bfffe6,underline'
-ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#a6da95'
-ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#a6da95'
-ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=#eed49f'
-ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=#eed49f'
-ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#ed8796,bold'
-ZSH_HIGHLIGHT_STYLES[comment]='fg=#585b70'
+ZSH_HIGHLIGHT_STYLES[arg0]='fg=#93c4c4,bold'
+ZSH_HIGHLIGHT_STYLES[command]='fg=#93c4c4,bold'
+ZSH_HIGHLIGHT_STYLES[alias]='fg=#93c4c4,bold'
+ZSH_HIGHLIGHT_STYLES[builtin]='fg=#93c4c4,bold'
+ZSH_HIGHLIGHT_STYLES[function]='fg=#93c4c4,bold'
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=#93c4c4,bold'
+ZSH_HIGHLIGHT_STYLES[path]='fg=#b9bcc4'
+ZSH_HIGHLIGHT_STYLES[path_prefix]='fg=#b9bcc4,underline'
+ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#d9c9a3'
+ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#d9c9a3'
+ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=#e6c36a'
+ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=#e6c36a'
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#f08585,bold'
+ZSH_HIGHLIGHT_STYLES[comment]='fg=#80848f'
+export EZA_COLORS='di=38;2;244;244;240;1:ex=38;2;108;195;154;1:ln=38;2;147;196;196:da=38;2;154;158;168:sn=38;2;185;188;196:sb=38;2;154;158;168:uu=38;2;154;158;168:ur=38;2;185;188;196:uw=38;2;108;195;154:ux=38;2;230;195;106:xx=38;2;128;132;143:gm=38;2;230;195;106:ga=38;2;168;199;154:gd=38;2;240;133;133:gn=38;2;168;199;154'
+export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:-} --color=fg:#e3e3df,fg+:#f4f4f0,bg:-1,bg+:#34363c,hl:#6cc39a,hl+:#6cc39a,info:#80848f,prompt:#6cc39a,pointer:#6cc39a,marker:#e6c36a,spinner:#6cc39a,header:#9a9ea8,border:#3a3d46,gutter:-1"
+export BAT_THEME='ansi'
 
 # Case-insensitive completion
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
@@ -204,3 +190,6 @@ lip() {
 export PATH="/home/jmatas/.local/bin:$PATH"
 export PATH="$PATH:/usr/local/go/bin"
 export PATH="/home/jmatas/.local/opt/odin-dev-2026-11a/odin-linux-amd64-nightly+2026-11-03:$PATH"
+
+# Starship · Noche Jade
+eval "$(starship init zsh)"

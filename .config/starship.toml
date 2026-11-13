@@ -1,0 +1,43 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+add_newline = false
+format = '$directory$git_branch$git_status$python$fill$cmd_duration$time$line_break$character'
+
+[directory]
+format = '[$path]($style) '
+style = 'fg:#f4f4f0 bold'
+truncation_length = 3
+truncate_to_repo = false
+
+[git_branch]
+format = '[·](fg:#80848f) [$branch]($style) '
+style = 'fg:#b9bcc4'
+
+[git_status]
+format = '([$all_status$ahead_behind]($style) )'
+style = 'fg:#f08585'
+
+[python]
+format = '([·](fg:#80848f) [$virtualenv]($style) )'
+style = 'fg:#93c4c4'
+detect_extensions = []
+detect_files = []
+detect_folders = []
+
+[fill]
+symbol = ' '
+
+[cmd_duration]
+min_time = 2000
+format = '[$duration]($style) '
+style = 'fg:#e6c36a'
+
+[time]
+disabled = false
+time_format = '%H:%M'
+format = '[$time]($style)'
+style = 'fg:#9a9ea8'
+
+[character]
+success_symbol = '[❯](fg:#6cc39a)'
+error_symbol = '[❯](fg:#f08585)'
+vimcmd_symbol = '[❮](fg:#f4f4f0)'
