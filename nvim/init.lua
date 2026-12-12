@@ -10,6 +10,10 @@ vim.o.number = true
 vim.o.relativenumber = true
 vim.o.mouse = 'a'
 vim.o.showmode = false
+vim.o.tabstop = 4
+vim.o.shiftwidth = 4
+vim.o.softtabstop = 4
+vim.o.expandtab = true
 
 -- Sync clipboard between OS and Neovim.
 --  Schedule the setting after `UiEnter` because it can increase startup-time.
@@ -44,10 +48,15 @@ vim.diagnostic.config {
   underline = { severity = vim.diagnostic.severity.ERROR },
   virtual_text = true, -- Text shows up at the end of the line
   virtual_lines = false, -- Teest shows up underneath the line, with virtual lines
-  jump = { float = true },
+  jump = {
+    on_jump = function()
+      vim.diagnostic.open_float(nil, { scope = 'cursor', focus = false })
+    end,
+  },
 }
 
 vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
+vim.api.nvim_create_user_command('LspInfo', 'checkhealth vim.lsp', { desc = 'Check LSP status' })
 -- NOTE: This won't work in all terminal emulators/tmux/etc. Try your own mapping
 -- or just use <C-\><C-n> to exit terminal mode
 vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
@@ -81,6 +90,24 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   callback = function() vim.hl.on_yank() end,
 })
 
+-- ponytail: gofmt fuerza tabs, achicamos visualmente a 4. Si requiere espacios en futuro, cambiar expandtab
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'go',
+  callback = function()
+    vim.opt_local.tabstop = 4
+    vim.opt_local.shiftwidth = 4
+    vim.opt_local.softtabstop = 4
+  end,
+})
+
+-- Neovim 0.12+: activa treesitter highlighting donde haya parser instalado
+vim.api.nvim_create_autocmd('FileType', {
+  callback = function(args)
+    pcall(vim.treesitter.start, args.buf)
+  end,
+})
+
+
 -- [[ Install `lazy.nvim` plugin manager ]]
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
@@ -97,7 +124,6 @@ rtp:prepend(lazypath)
 --  To update plugins you can run
 --    :Lazy update
 require('lazy').setup({
-  { import = 'custom.plugins' },
   { 'NMAC427/guess-indent.nvim', opts = {} },
   --    {
   --        'lewis6991/gitsigns.nvim',
@@ -216,6 +242,15 @@ require('lazy').setup({
     end,
   },
 
+  -- Odin LSP (compilado automáticamente por lazy.nvim)
+  {
+    'DanielGavin/ols',
+    build = './build.sh && ./odinfmt.sh',
+    config = function(plugin)
+      vim.env.PATH = plugin.dir .. ':' .. vim.env.PATH
+    end,
+  },
+
   -- LSP Plugins
   {
     -- Main LSP Configuration
@@ -275,18 +310,22 @@ require('lazy').setup({
       local capabilities = require('blink.cmp').get_lsp_capabilities()
       --  See `:help lsp-config` for information about keys and how to configure
       local servers = {
-        -- gopls = {},
-        pyright = {},
+        gopls = {},
+        ols = {},
         -- Some languages (like typescript) have entire language plugins that can be useful:
         --    https://github.com/pmizio/typescript-tools.nvim
         --
         -- But for many setups, the LSP (`ts_ls`) will work just fine
         -- ts_ls = {},
       }
-      local ensure_installed = vim.tbl_keys(servers or {})
+      local ensure_installed = vim.tbl_filter(function(name)
+        return name ~= 'ols'
+      end, vim.tbl_keys(servers or {}))
       vim.list_extend(ensure_installed, {
-        'lua-language-server', -- Lua Language server
-        'stylua', -- Used to format Lua code
+        'lua-language-server',
+        'stylua',
+        'ruff',
+        'goimports',
       })
 
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
@@ -296,6 +335,35 @@ require('lazy').setup({
         vim.lsp.config(name, server)
         vim.lsp.enable(name)
       end
+
+      vim.lsp.config('pyright', {
+        capabilities = capabilities,
+        settings = {
+          python = {
+            analysis = {
+              typeCheckingMode = 'standard',
+              autoSearchPaths = true,
+              useLibraryCodeForTypes = true,
+              diagnosticMode = 'workspace',
+            },
+          },
+        },
+        before_init = function(params, config)
+          local root = params.rootUri and vim.uri_to_fname(params.rootUri)
+          if root then
+            local venv_python = root .. '/.venv/bin/python'
+            if vim.uv.fs_stat(venv_python) then
+              config.settings.python.pythonPath = venv_python
+            end
+          end
+        end,
+      })
+      vim.lsp.enable('pyright')
+
+      vim.lsp.config('ruff', {
+        capabilities = capabilities,
+      })
+      vim.lsp.enable('ruff')
 
       vim.lsp.config('lua_ls', {
         on_init = function(client)
@@ -352,7 +420,9 @@ require('lazy').setup({
       end,
       formatters_by_ft = {
         lua = { 'stylua' },
-        python = { 'isort', 'black' },
+        python = { 'ruff_format' },
+        go = { 'goimports', 'gofmt' },
+        odin = { 'odinfmt' },
         --
         -- You can use 'stop_after_first' to run the first available formatter from the list
         -- javascript = { "prettierd", "prettier", stop_after_first = true },
@@ -406,13 +476,13 @@ require('lazy').setup({
       },
 
       sources = {
-        default = { 'lsp', 'path', 'snippets' },
+        default = { 'lsp', 'path', 'snippets', 'buffer' },
       },
 
       snippets = { preset = 'luasnip' },
 
       -- See :h blink-cmp-config-fuzzy for more information
-      fuzzy = { implementation = 'lua' },
+      fuzzy = {},
       signature = { enabled = true },
     },
   },
@@ -429,7 +499,16 @@ require('lazy').setup({
       }
 
       -- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
-      vim.cmd.colorscheme 'tokyonight-night'
+      vim.cmd.colorscheme 'tokyonight-storm'
+
+      -- Match Zed's Tokyo Night Storm: builtin functions use same blue as regular functions
+      vim.api.nvim_create_autocmd('ColorScheme', {
+        pattern = 'tokyonight-storm',
+        callback = function()
+          vim.api.nvim_set_hl(0, '@function.builtin', { fg = '#7aa2f7' })
+        end,
+      })
+      vim.api.nvim_set_hl(0, '@function.builtin', { fg = '#7aa2f7' })
     end,
   },
 
@@ -454,20 +533,16 @@ require('lazy').setup({
     end,
   },
 
-  { -- Highlight, edit, and navigate code
+  { -- nvim-treesitter: resaltado sintáctico (Treesitter)
     'nvim-treesitter/nvim-treesitter',
+    build = ':TSUpdate',
     config = function()
-      require('nvim-treesitter.configs').setup {
-        ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' },
-        auto_install = true,
-        highlight = {
-          enable = true,
-          additional_vim_regex_highlighting = { 'ruby' },
-        },
-        indent = { enable = true, disable = { 'ruby' } },
-      }
+      local ts = require('nvim-treesitter')
+      ts.setup()
+      ts.install({ 'c', 'lua', 'vim', 'vimdoc', 'query', 'go', 'odin', 'markdown', 'python' })
     end,
   },
+  { import = 'custom.plugins' },
 }, {
   ui = {
     -- If you are using a Nerd Font: set icons to an empty table which will use the
@@ -491,4 +566,4 @@ require('lazy').setup({
 })
 
 -- The line beneath this is called `modeline`. See `:help modeline`
--- vim: ts=2 sts=2 sw=2 et
+-- vim: ts=4 sts=4 sw=4 et
